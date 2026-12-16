@@ -8,9 +8,9 @@
 | T4 | Core app/ + Gradio UI | app engineer | T1 | complete | 39 tests pass; local E2E PASS on real weights; same-part merge fix from live run |
 | T5 | Price catalogue | pricing researcher (subagent) | none | complete | data/price_catalogue.csv: 215 rows, 29 sourced / 186 assumption (after review) |
 | T6 | Independent review | reviewer (subagent) | T4 | complete | 1 high, 4 medium, 5 low: all fixed; 17 catalogue rows downgraded |
-| T7 | HF model repo + Space | deploy | T3 | running | weights uploaded, checksums verified; Space secret set |
-| T8 | GitHub repo + CI | deploy | T4, T7 | pending | .github/workflows/ci.yml |
-| T9 | Live verify + tag v1.0.0 | deploy | T7, T8 | pending | none yet |
+| T7 | HF model repo + Space | deploy | T3 | complete | weights uploaded, checksums verified; Space RUNNING on cpu-basic |
+| T8 | GitHub repo + CI | deploy | T4, T7 | complete | CI run 49926941111 green: lint, test, model-smoke, deploy-hf |
+| T9 | Live verify + tag v1.0.0 | deploy | T7, T8 | complete | live E2E PASS (unseen TQVCD front-breakage photo + CC0 photo); blurry photo rejected live; Space runs commit 66d1033 |
 
 ## Decisions
 - 2026-12-17: damage data = CarDD Kaggle mirror `issamjebnouni/cardd`. The owner accepted the risk after being shown the official terms (prior consent, no redistribution).
