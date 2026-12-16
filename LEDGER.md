@@ -4,11 +4,11 @@
 |---|---|---|---|---|---|
 | T1 | Intake: datasets, licences, accounts | chief of staff | none | complete | docs/DATA.md; owner decisions below |
 | T2 | Training notebook + smoke run | ML engineer | T1 | complete | training/; Kaggle `kabhishekk1/autoclaim-ai-train-smoke` v1 COMPLETE (T4) |
-| T3 | Full training run (damage + parts) | ML engineer | T2 | running | Kaggle `kabhishekk1/autoclaim-ai-train` v1, pushed 2026-12-16T21:34Z |
-| T4 | Core app/ + Gradio UI | app engineer | T1 | review | app/, gradio_app.py; 35 tests pass; local E2E PASS (smoke weights) |
+| T3 | Full training run (damage + parts) | ML engineer | T2 | complete | Kaggle v1 COMPLETE 22:55Z; damage test mask mAP50 0.736, parts 0.859 (docs/MODEL_CARD.md) |
+| T4 | Core app/ + Gradio UI | app engineer | T1 | complete | 39 tests pass; local E2E PASS on real weights; same-part merge fix from live run |
 | T5 | Price catalogue | pricing researcher (subagent) | none | complete | data/price_catalogue.csv: 215 rows, 29 sourced / 186 assumption (after review) |
-| T6 | Independent review | reviewer (subagent) | T4 | running | none yet |
-| T7 | HF model repo + Space | deploy | T3 | pending | model repo created (private); Space = renamed glaucoscan (cpu-basic) |
+| T6 | Independent review | reviewer (subagent) | T4 | complete | 1 high, 4 medium, 5 low: all fixed; 17 catalogue rows downgraded |
+| T7 | HF model repo + Space | deploy | T3 | running | weights uploaded, checksums verified; Space secret set |
 | T8 | GitHub repo + CI | deploy | T4, T7 | pending | .github/workflows/ci.yml |
 | T9 | Live verify + tag v1.0.0 | deploy | T7, T8 | pending | none yet |
 

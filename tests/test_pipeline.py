@@ -146,3 +146,25 @@ def test_resolution_checked_before_downscale(fake_models):
     wide = np.random.default_rng(0).integers(0, 255, (400, 5000, 3), dtype=np.uint8)
     res = pipeline.analyze([(wide, "left")], "Swift")
     assert not any("resolution" in r for r in res.photos[0].quality.reasons)
+
+
+def test_same_damage_on_same_part_is_one_item(monkeypatch):
+    """Regression (live run): two cracks on one bumper were priced as two bumper repairs."""
+    def two_cracks(rgb, conf=0.25):
+        h, w = rgb.shape[:2]
+        return [Instance("crack", 0.6, _mask(h, w, 300, 320, 100, 140), (100, 300, 140, 320)),
+                Instance("crack", 0.5, _mask(h, w, 330, 350, 200, 240), (200, 330, 240, 350)),
+                Instance("dent", 0.5, _mask(h, w, 10, 20, 10, 20), (10, 10, 20, 20))]
+
+    def bumper(rgb, conf=0.3):
+        h, w = rgb.shape[:2]
+        return [Instance("Front-bumper", 0.9, _mask(h, w, 250, h, 0, w), (0, 250, w, h))]
+
+    monkeypatch.setattr(damage, "detect", two_cracks)
+    monkeypatch.setattr(damage, "available", lambda: True)
+    monkeypatch.setattr(parts, "detect", bumper)
+    monkeypatch.setattr(parts, "available", lambda: True)
+    res = pipeline.analyze([(load("hitl_cc0_101.jpg"), "front")], "Swift")
+    cracks = [i for i in res.items if i["damage"] == "crack"]
+    assert len(cracks) == 1 and cracks[0]["instances"] == 2 and cracks[0]["confidence"] == 0.6
+    assert [i["part"] for i in res.items if i["damage"] == "dent"] == ["unknown"]

@@ -4,12 +4,12 @@ Pure functions on in-memory arrays; nothing is written to disk.
 """
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass, field
 
 import numpy as np
 
 from . import damage, parts, pricing, severity
+from .models import Instance
 from .quality import QualityResult, check_quality
 
 MAX_LONG_SIDE = 1600
@@ -94,24 +94,42 @@ def analyze(photos: list[tuple[np.ndarray, str]], vehicle_model: str) -> Analysi
             if part == parts.UNKNOWN or ov < 0.2 or not compatible(d.label, part):
                 part, pinst = fallback_part(d.label, view), None
             assigned.append((d, part, pinst))
-        per_part = Counter((d.label, part) for d, part, _ in assigned)
+        # One item per (damage type, part) in a photo: several instances of the same damage on the same
+        # panel are one repair job, so they are merged (mask union) instead of being priced twice.
+        # Instances whose part is unknown stay separate, so the user can assign each one.
+        groups: dict[tuple, list] = {}
+        for k, (d, part, pinst) in enumerate(assigned):
+            key = (d.label, part) if part != parts.UNKNOWN else (d.label, part, k)
+            groups.setdefault(key, []).append((d, pinst))
         overlay_items = []
         img_area = rgb.shape[0] * rgb.shape[1]
-        for d, part, pinst in assigned:
+        for key, members in groups.items():
             n += 1
-            rel = severity.relative_area(d.area, img_area, pinst.area if pinst is not None else None)
-            sev = severity.grade(d.label, rel, per_part[(d.label, part)])
-            op = severity.default_operation(d.label, sev, part)
+            label, part = key[0], key[1]
+            merged = merge_instances([d for d, _ in members])
+            pinst = next((p for _, p in members if p is not None), None)
+            rel = severity.relative_area(merged.area, img_area, pinst.area if pinst is not None else None)
+            sev = severity.grade(label, rel, len(members))
+            op = severity.default_operation(label, sev, part)
             res.items.append({
-                "item": n, "photo": idx, "view": view, "part": part, "damage": d.label,
-                "severity": sev, "operation": op, "confidence": round(d.conf, 2),
-                "relative_area": round(rel, 3),
+                "item": n, "photo": idx, "view": view, "part": part, "damage": label,
+                "severity": sev, "operation": op, "confidence": round(merged.conf, 2),
+                "relative_area": round(rel, 3), "instances": len(members),
             })
-            overlay_items.append((n, d))
+            overlay_items.append((n, merged))
         pr.overlay = damage.draw_overlay(rgb, overlay_items) if overlay_items else rgb
         pr.n_damages = len(overlay_items)
     price_items(res.items, vehicle_model)
     return res
+
+
+def merge_instances(insts: list[Instance]) -> Instance:
+    if len(insts) == 1:
+        return insts[0]
+    mask = np.logical_or.reduce([i.mask for i in insts])
+    box = (min(i.box[0] for i in insts), min(i.box[1] for i in insts),
+           max(i.box[2] for i in insts), max(i.box[3] for i in insts))
+    return Instance(insts[0].label, max(i.conf for i in insts), mask, box)
 
 
 def price_items(items: list[dict], vehicle_model: str) -> tuple[int, int]:
