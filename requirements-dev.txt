@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest==9.*
+ruff==0.17.7
+gradio_client
+python-dotenv

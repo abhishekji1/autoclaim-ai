@@ -1,0 +1,73 @@
+# Lint -> unit tests -> model smoke test (2 sample images, real weights) -> deploy to the HF Space (main only).
+# Repo settings used:
+#   secret HF_TOKEN  token of the account owning the Space + private model repo (abhishek-1-gglacc)
+#   var    HF_SPACE  abhishek-1-gglacc/autoclaim-ai
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.7
+      - run: ruff check .
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Unit tests (offline, models mocked)
+        run: pytest -q --ignore=tests/test_model_smoke.py
+
+  model-smoke:
+    needs: [lint, test]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Model smoke test on 2 sample images (weights from the private HF model repo)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          AUTOCLAIM_REQUIRE_MODEL: "1"
+        run: pytest -q tests/test_model_smoke.py
+
+  deploy-hf:
+    needs: model-smoke
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.HF_SPACE != ''
+    runs-on: ubuntu-latest
+    concurrency: deploy-hf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Deploy to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+          DEPLOY_MESSAGE: "Deploy ${{ github.sha }} from GitHub Actions"
+        run: |
+          pip install huggingface_hub==2.7.0 python-dotenv
+          python scripts/deploy_space.py --space "$HF_SPACE" --wait

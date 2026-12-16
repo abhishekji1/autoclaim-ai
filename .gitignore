@@ -1,0 +1,20 @@
+# secrets & local state
+.env
+*.env
+.omni/state/
+kaggle.json
+# envs & caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# data & weights (never in git)
+Dataset/
+datasets/
+weights/
+runs/
+*.pt
+*.onnx
+training/output/
+training/_kernel*/
