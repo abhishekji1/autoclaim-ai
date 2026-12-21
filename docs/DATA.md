@@ -60,11 +60,15 @@ dataset (its damage subset). We picked photos with no readable number plate.
 
 ## 4. Price catalogue
 
-`data/price_catalogue.csv`: 215 rows (5 models x 43 part/operation combinations). **29 rows** cite a
-public web page that was fetched and showed a relevant price (`source_status = sourced`); **186 rows** are
-marked `assumption` (17 rows were downgraded after an independent spot-check found the page did not support the number). Labour figures are assumptions even on sourced rows. GST is 18 % on every row (auto
-parts HSN 8708 and tyres moved to 18 % from 22 Sep 2025, as cited in row 1). The catalogue has **not been
-validated** against workshop invoices or insurer data.
+The public fallback has 215 rows across five anchor models. At V2 launch the private database and owner's local CSV contain 329 rows. Of these, 55 carry a source URL and 274 are marked as assumptions. Labour and paint can be estimates. Workshop invoice validation remains outstanding. The separate AutoParts India publisher checks the V2 catalogue and retains supplier observations locally.
+
+- `data/vehicles.csv` lists 60 models from 13 makes. Model-specific rows take priority.
+- `data/segments.csv`: each segment names 1 or 2 anchor catalogue models. A model without its own rows gets
+  the union of the anchors' ranges, widened by 10 % each way, and every item is marked "segment estimate".
+- `data/price_list_template.csv`: a dealer, workshop or insurer can upload a CSV
+  (`part, operation, min_inr, max_inr, notes`; up to 500 rows, file up to 200 KB). It overrides the catalogue
+  for that session only, is read into memory, and the upload is deleted. Items priced from it are marked
+  "your price list".
 
 ## 5. Software licence: Ultralytics AGPL-3.0
 
@@ -72,3 +76,38 @@ The models are trained and served with Ultralytics YOLO (YOLO11), licensed **AGP
 repository, including the Space's code, is published under AGPL-3.0 (see `LICENSE`), and why the trained weights
 count as derived works under the same terms. Commercial closed-source use would need an Ultralytics
 Enterprise licence.
+
+## 6. Spare-part price sources checked for v2 (2026-12-21)
+
+The owner asked for web scraping or an API to fill price gaps across brands and models. Before collecting
+anything we read each site's terms and robots.txt. None of them can be scraped today:
+
+| Source | What it has | Automated access | Evidence |
+|---|---|---|---|
+| Maruti Suzuki Genuine Parts (marutisuzuki.com/genuine-parts) | MRP of genuine parts by part number | **Not allowed** | [Terms of use](https://www.marutisuzuki.com/terms-of-use): no extraction or re-use of content without MSIL's written consent |
+| GoMechanic (gomechanic.in) | service and denting/painting prices | **Not allowed** | [Terms](https://gomechanic.in/terms) prohibit spiders, robots and similar tools |
+| Ride N Repair (ridenrepair.com) | repair cost guides | **Not allowed** | [Terms](https://www.ridenrepair.com/terms-and-conditions): no automated means unless approved in writing |
+| boodmo (boodmo.com) | large OEM and aftermarket catalogue with prices | **Not verified** | robots.txt allows generic crawlers, but the [terms page](https://boodmo.com/pages/terms-of-use/) renders only in a browser and has no public API. A third-party [Apify boodmo scraper](https://apify.com/kjernekode/boodmo-com-scraper/api/openapi) exists, but using it does not give boodmo's permission, so we did not |
+| Spinny, Hyundai, Toyota, Mahindra | some part or service prices | **Not verified** | terms page empty or 404 when checked |
+| CarDekho / CarWale spare-part pages | used to list part prices per model | **Gone** | the [CarWale](https://www.carwale.com/maruti-suzuki-cars/swift/spare-parts-price/) and [CarDekho](https://www.cardekho.com/maruti/swift/spare-parts-price) pages no longer exist |
+| jectec.in | aftermarket parts | **Gone** | [spare-parts page](https://jectec.in/spare-parts/) redirects to a 404 |
+
+No free, public Indian spare-parts price API was found.
+
+**What v2 ships instead:** `scripts/price_collector.py`, a polite collector that fetches only from sources
+marked `"automated_access": true` in `data/price_sources.json` (set by a person who has read the terms or
+holds written permission, with the evidence recorded) **and** allowed by robots.txt, at least 5 s apart (or
+the site's Crawl-delay, robots.txt requests included, with robots.txt read once per site), refusing every
+redirect (the new URL was never permission-checked), reading only schema.org Product/Offer JSON-LD. Permission
+covers the listed host and its www twin only, not other subdomains. Every source is currently `false` or
+`null`, so it collects nothing until permission is obtained. Collected rows are reviewed by a person and then
+merged into the catalogue with their URL as the source (MRP including GST is converted to ex-GST).
+
+```bash
+python scripts/price_collector.py check https://boodmo.com/catalog/        # registry + robots decision only
+python scripts/price_collector.py collect --source boodmo @urls.txt        # refuses unless permitted
+python scripts/price_collector.py merge data/collected/boodmo_2026-12-21.csv
+```
+
+The fastest route to real prices is a dealer's or insurer's own rate list, uploaded as a CSV in the app,
+or a data agreement with a parts marketplace such as boodmo.

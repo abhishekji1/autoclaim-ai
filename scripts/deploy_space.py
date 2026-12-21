@@ -5,8 +5,7 @@
 
 Auth: HF_TOKEN env var (CI) or the cached `hf auth login` token. Only an explicit allow-list is uploaded,
 so .env, .venv, .git, datasets and weights never leave the machine. The Space reads the model weights from
-the private model repo with its own HF_TOKEN secret. Every file not in the allow-list is deleted from the
-Space at upload time (history keeps old versions).
+the private model repo with its own HF_TOKEN secret. Unrelated remote files are preserved.
 Facts (2026-12): free accounts get 402 creating Gradio Spaces on cpu-basic; this Space keeps cpu-basic
 from before that rule, so the script never re-creates or re-requests hardware.
 """
@@ -22,7 +21,8 @@ from pathlib import Path
 from huggingface_hub import HfApi
 
 ROOT = Path(__file__).resolve().parent.parent
-INCLUDE = ["app/*.py", "data/price_catalogue.csv", "gradio_app.py", "requirements.txt", "packages.txt"]
+INCLUDE = ["app/*.py", "data/vehicles.csv", "data/segments.csv",
+           "data/price_list_template.csv", "gradio_app.py", "requirements.txt", "packages.txt"]
 
 
 def stage(dst: Path) -> None:
@@ -31,6 +31,8 @@ def stage(dst: Path) -> None:
             out = dst / src.relative_to(ROOT)
             out.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, out)
+    # The public bundle contains only the pre-existing public anchor prices.
+    shutil.copy2(ROOT / "space" / "public_fallback.csv", dst / "data" / "price_catalogue.csv")
     shutil.copy2(ROOT / "space" / "README.md", dst / "README.md")
     (dst / "LICENSE").write_text((ROOT / "LICENSE").read_text(encoding="utf-8"), encoding="utf-8")
 
@@ -57,8 +59,9 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         stage(Path(tmp))
-        commit = api.upload_folder(
-            repo_id=args.space, repo_type="space", folder_path=tmp, delete_patterns=["*"],
+        head = api.space_info(args.space).sha
+        commit = api.upload_folder(parent_commit=head,
+            repo_id=args.space, repo_type="space", folder_path=tmp, delete_patterns=None,
             commit_message=os.getenv("DEPLOY_MESSAGE", "Deploy"),
         )
     print("Uploaded:", getattr(commit, "commit_url", commit))

@@ -4,6 +4,9 @@
 #   var    HF_SPACE  abhishek-1-gglacc/autoclaim-ai
 name: CI
 
+env:
+  AUTOCLAIM_LOCAL_ONLY: "1"
+
 on:
   push:
     branches: [main]
@@ -23,6 +26,8 @@ jobs:
           python-version: "3.12"
       - run: pip install ruff==0.17.7
       - run: ruff check .
+      - name: Verify public catalogue
+        run: cmp data/price_catalogue.csv space/public_fallback.csv
 
   test:
     runs-on: ubuntu-latest

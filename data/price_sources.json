@@ -1,0 +1,26 @@
+{
+  "_readme": "Registry of price sources for scripts/price_collector.py. The collector only fetches from a source whose automated_access is true. Set it to true only after reading the site's current terms (or getting written permission) and record who checked, when, and the evidence. null means not verified; false means the terms forbid it.",
+  "sources": [
+    {"name": "marutisuzuki", "domain": "www.marutisuzuki.com", "what": "Maruti Suzuki genuine parts MRP pages",
+     "terms_url": "https://www.marutisuzuki.com/terms-of-use", "automated_access": false, "checked_on": "2026-12-21",
+     "evidence": "Terms of use: 'You agree to not extract or re-utilise whole or part of any content on this website, without express written consent of MSIL'. Ask MSIL for consent or a parts price feed."},
+    {"name": "gomechanic", "domain": "gomechanic.in", "what": "GoMechanic spares",
+     "terms_url": "https://gomechanic.in/terms", "automated_access": false, "checked_on": "2026-12-21",
+     "evidence": "Terms prohibit 'using any engine, software, tool, agent or other device or mechanism (such as spiders, robots ...) to navigate or search the Platform'."},
+    {"name": "ridenrepair", "domain": "www.ridenrepair.com", "what": "Ride N Repair repair-cost guides",
+     "terms_url": "https://www.ridenrepair.com/terms-and-conditions", "automated_access": false, "checked_on": "2026-12-21",
+     "evidence": "Terms: 'User agrees not to use any automated means, including ... robots, scripts, or spiders, to access, monitor, or copy any part of our sites, except those automated means that we have approved in advance and in writing'. Manual citation of single figures (as in v1) is a separate question."},
+    {"name": "boodmo", "domain": "boodmo.com", "what": "boodmo multi-brand spare parts marketplace (OEM part numbers, MRP)",
+     "terms_url": "https://boodmo.com/pages/terms-of-use/", "automated_access": null, "checked_on": "2026-12-21",
+     "evidence": "robots.txt allows generic crawlers, but the terms page renders only in a browser and could not be read; no public API found. Ask boodmo for written permission or a data feed before enabling."},
+    {"name": "spinny", "domain": "www.spinny.com", "what": "Spinny spare-part price articles",
+     "terms_url": "https://www.spinny.com/terms-and-conditions/", "automated_access": null, "checked_on": "2026-12-21",
+     "evidence": "Terms page returned little text; not verified. 15 v1 rows citing spinny.com were downgraded after review."},
+    {"name": "hyundai", "domain": "www.hyundai.com", "what": "Hyundai India", "terms_url": "", "automated_access": null,
+     "checked_on": "2026-12-21", "evidence": "Terms URL not found (404); not verified."},
+    {"name": "toyotabharat", "domain": "toyotabharat.com", "what": "Toyota India", "terms_url": "", "automated_access": null,
+     "checked_on": "2026-12-21", "evidence": "Terms page returned no text; not verified."},
+    {"name": "mahindra", "domain": "auto.mahindra.com", "what": "Mahindra", "terms_url": "", "automated_access": null,
+     "checked_on": "2026-12-21", "evidence": "Terms URL not found (404); not verified."}
+  ]
+}

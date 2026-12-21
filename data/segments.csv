@@ -1,0 +1,9 @@
+segment,label,anchors,notes
+hatchback,Hatchback,Swift,"Priced from the Swift rows of the catalogue"
+premium_hatchback,Premium hatchback,Baleno;i20,"Range spans the Baleno and i20 rows"
+compact_sedan,Compact sedan,Swift;Baleno,"Range spans the Swift and Baleno rows"
+compact_suv,Compact SUV,Nexon,"Priced from the Nexon rows"
+mpv,MPV / people mover,Baleno;Nexon,"Range spans the Baleno and Nexon rows"
+midsize_sedan,Mid-size sedan,Nexon;XUV700,"Range spans the Nexon and XUV700 rows"
+midsize_suv,Mid-size SUV,Nexon;XUV700,"Range spans the Nexon and XUV700 rows"
+large_suv,Large SUV / MUV,XUV700,"Priced from the XUV700 rows"

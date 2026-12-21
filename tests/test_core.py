@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import csv
+import io
+import re
 from pathlib import Path
 
 import cv2
@@ -136,7 +138,7 @@ def test_real_catalogue_schema():
         assert float(r["labour_min_inr"]) <= float(r["labour_max_inr"])
     keys = {(r["model"], r["part"], r["operation"]) for r in rows}
     assert len(keys) == len(rows), "duplicate catalogue keys"
-    for m in pricing.MODELS:  # every model must price the common items
+    for m in pricing.CATALOGUE_MODELS:  # every catalogue model must price the common items
         for k in [("front_bumper", "repair"), ("front_bumper", "paint"), ("headlamp", "replace"), ("tyre", "replace")]:
             assert (m, *k) in keys, (m, k)
 
@@ -162,16 +164,62 @@ def test_assign_part_none_and_tyre_mapping():
 
 
 # ---------- report ----------
-def test_report_html_escapes_and_has_disclaimer():
-    items = [{"item": 1, "photo": 1, "view": "front", "part": "<script>alert(1)</script>", "damage": "dent",
-              "severity": "minor", "operation": "repair", "min_inr": 1000, "max_inr": 2000, "price_basis": "assumption"}]
-    rep = report.build({"model": "Swift", "year": 2022}, [{"photo": 1, "view": "front", "quality": "OK"}],
-                       items, (1000, 2000), {"damage_model": True})
-    h = report.to_html(rep, [np.zeros((50, 50, 3), np.uint8)])
-    assert "<script>alert" not in h and "&lt;script&gt;" in h
-    assert DISCLAIMER in h and "data:image/jpeg;base64," in h
-    j = report.to_json(rep)
-    assert '"disclaimer"' in j and rep["estimate_inr"]["min"] == 1000 and rep["estimate_inr"]["unpriced_items"] == []
+def _details(**kw):
+    d = {"name": "Asha <b>Rao</b>", "phone": "098765 43210", "email": "asha@example.com",
+         "registration": "ka-01-ab-1234", "odometer_km": "12000", "incident_date": "2026-01-05"}
+    d.update(kw)
+    return d
+
+
+def test_validate_details_normalises_and_rejects():
+    d, problems = report.validate_details(_details())
+    assert not problems
+    assert d["phone"] == "+91 98765 43210" and d["registration"] == "KA01AB1234" and d["odometer_km"] == "12,000"
+    assert d["prepared_for"] == report.REPORT_FOR[0]
+    _, problems = report.validate_details(_details(name="", phone="12345", email="x@", registration="??",
+                                                   incident_date="2999-01-01", odometer_km="-4"))
+    joined = " ".join(problems)
+    for word in ("Customer name", "Mobile", "Email", "Registration", "Date of incident", "Odometer"):
+        assert word in joined
+    d, problems = report.validate_details(_details(registration="22 BH 1234 AA"))
+    assert not problems and d["registration"] == "22BH1234AA"
+
+
+def test_inr_format():
+    assert report.inr(1234567) == "INR 12,34,567" and report.inr(999) == "INR 999"
+
+
+def test_word_and_pdf_reports():
+    import docx
+
+    d, _ = report.validate_details(_details())
+    items = [{"item": 1, "photo": 1, "view": "front-left", "part": "front_door", "side": "left", "damage": "dent",
+              "severity": "minor", "operation": "repair", "min_inr": 1000, "max_inr": 2000,
+              "price_basis": "segment estimate, Mid-size SUV estimate"},
+             {"item": 2, "photo": 1, "view": "front-left", "part": "roof", "side": "", "damage": "dent",
+              "severity": "minor", "operation": "replace", "min_inr": 0, "max_inr": 0,
+              "price_basis": "unpriced: no catalogue price"}]
+    rep = report.build(d, {"make": "Hyundai", "model": "Creta", "year": 2023},
+                       [{"photo": 1, "view": "front-left", "quality": "OK", "damages": 2}],
+                       items, (1000, 2000), {"damage_model": True, "parts_model": True})
+    assert re.match(r"^AC-\d{8}-[0-9A-F]{6}$", rep["report_id"])
+    assert rep["estimate"]["unpriced"] == [2]
+    overlay = np.zeros((60, 80, 3), np.uint8)
+    b = report.to_docx(rep, [overlay])
+    assert b[:2] == b"PK"
+    doc = docx.Document(io.BytesIO(b))
+    cells = " ".join(c.text for t in doc.tables for row in t.rows for c in row.cells)
+    assert "Asha <b>Rao</b>" in cells  # stored as text, never markup
+    assert "front door (left)" in cells and "Hyundai Creta" in cells and "INR 1,000 to INR 2,000" in cells
+    assert len(doc.inline_shapes) == 1
+    paras = " ".join(p.text for p in doc.paragraphs)
+    assert DISCLAIMER in paras and "item(s) 2" in paras
+    pdf = report.to_pdf(rep, [overlay])
+    assert pdf[:5] == b"%PDF-" and len(pdf) > 3000
+
+
+def test_report_has_no_json_or_html_builders():
+    assert not hasattr(report, "to_json") and not hasattr(report, "to_html")
 
 
 # ---------- guard ----------
@@ -187,3 +235,56 @@ def test_rate_limiter():
 def test_client_ip():
     assert client_ip({"x-forwarded-for": "6.6.6.6, 1.2.3.4"}) == "1.2.3.4"  # spoofed first hop ignored
     assert client_ip({}, "9.9.9.9") == "9.9.9.9"
+
+
+# ---------- vehicles and segment pricing ----------
+def test_vehicle_list_and_segments():
+    vs = pricing.vehicles()
+    assert len(vs) >= 40 and len(pricing.MAKES) >= 7
+    segs = pricing.segments()
+    for v in vs.values():
+        assert v.segment in segs, v
+        assert v.price_source in {"catalogue", "segment"}
+        if v.price_source == "catalogue":
+            assert v.model in pricing.CATALOGUE_MODELS
+    for s_ in segs.values():
+        assert s_["anchors"] and all(a in pricing.CATALOGUE_MODELS for a in s_["anchors"])
+    assert set(pricing.models_of("Tata")) >= {"Nexon", "Punch", "Harrier"}
+
+
+def test_segment_quote_spans_anchors_widened():
+    nexon = pricing.quote("Nexon", "front_bumper", "replace")
+    xuv = pricing.quote("XUV700", "front_bumper", "replace")
+    creta = pricing.quote("Creta", "front_bumper", "replace", {k: v for k, v in pricing.load_catalogue().items() if k[0] != "Creta"})
+    assert creta.basis == "segment estimate" and creta.priced
+    assert creta.min_inr == round(min(nexon.min_inr, xuv.min_inr) * 0.9)
+    assert creta.max_inr == round(max(nexon.max_inr, xuv.max_inr) * 1.1)
+    swift = pricing.quote("Swift", "front_bumper", "replace")
+    assert swift.basis in {"sourced", "assumption"}
+
+
+def test_parse_price_list():
+    pl, problems = pricing.parse_price_list("part,operation,min_inr,max_inr\nheadlamp,replace,\"1,000\",1200\n",
+                                            {"headlamp"})
+    assert pl == {("headlamp", "replace"): (1000, 1200, "")} and not problems
+    pl, problems = pricing.parse_price_list("a,b\n1,2\n", {"headlamp"})
+    assert not pl and "columns" in problems[0]
+
+
+def test_report_survives_xml_invalid_text_and_keeps_photo_numbers():
+    import docx
+
+    d, _ = report.validate_details(_details())
+    d["name"] = "Bad\uffffName\ud800"
+    items = [{"item": "1\x07", "photo": 2, "view": "front", "part": "fender", "side": "left", "damage": "dent",
+              "severity": "minor", "operation": "repair", "min_inr": 1, "max_inr": 2,
+              "price_basis": "your price list, note\x07here"}]
+    photos = [{"photo": 1, "view": "close-up", "quality": "too blurry", "damages": 0},
+              {"photo": 2, "view": "front", "quality": "OK", "damages": 1}]
+    rep = report.build(d, {"make": "Hyundai", "model": "Creta", "year": 2023}, photos, items, (1, 2), {})
+    overlays = [None, np.zeros((60, 80, 3), np.uint8)]  # photo 1 rejected
+    doc = docx.Document(io.BytesIO(report.to_docx(rep, overlays)))
+    cells = " ".join(c.text for t in doc.tables for row in t.rows for c in row.cells)
+    assert "BadName" in cells and "notehere" in cells
+    assert "Photo 2 (front)" in cells and "Photo 1" not in cells.replace("Photo 1:", "")
+    assert report.to_pdf(rep, overlays)[:5] == b"%PDF-"

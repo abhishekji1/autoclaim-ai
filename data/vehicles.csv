@@ -1,0 +1,61 @@
+make,model,segment,price_source
+Maruti Suzuki,Alto K10,hatchback,segment
+Maruti Suzuki,WagonR,hatchback,segment
+Maruti Suzuki,Celerio,hatchback,segment
+Maruti Suzuki,Swift,hatchback,catalogue
+Maruti Suzuki,Dzire,compact_sedan,segment
+Maruti Suzuki,Baleno,premium_hatchback,catalogue
+Maruti Suzuki,Fronx,compact_suv,segment
+Maruti Suzuki,Brezza,compact_suv,segment
+Maruti Suzuki,Ertiga,mpv,segment
+Maruti Suzuki,Grand Vitara,midsize_suv,segment
+Hyundai,Grand i10 Nios,hatchback,segment
+Hyundai,i20,premium_hatchback,catalogue
+Hyundai,Aura,compact_sedan,segment
+Hyundai,Exter,compact_suv,segment
+Hyundai,Venue,compact_suv,segment
+Hyundai,Verna,midsize_sedan,segment
+Hyundai,Creta,midsize_suv,segment
+Hyundai,Alcazar,large_suv,segment
+Tata,Tiago,hatchback,segment
+Tata,Tigor,compact_sedan,segment
+Tata,Altroz,premium_hatchback,segment
+Tata,Punch,compact_suv,segment
+Tata,Nexon,compact_suv,catalogue
+Tata,Curvv,midsize_suv,segment
+Tata,Harrier,large_suv,segment
+Tata,Safari,large_suv,segment
+Mahindra,XUV 3XO,compact_suv,segment
+Mahindra,Thar,midsize_suv,segment
+Mahindra,Scorpio-N,large_suv,segment
+Mahindra,XUV700,large_suv,catalogue
+Kia,Sonet,compact_suv,segment
+Kia,Seltos,midsize_suv,segment
+Kia,Carens,mpv,segment
+Toyota,Glanza,premium_hatchback,segment
+Toyota,Urban Cruiser Hyryder,midsize_suv,segment
+Toyota,Innova Crysta,large_suv,segment
+Toyota,Innova Hycross,large_suv,segment
+Honda,Amaze,compact_sedan,segment
+Honda,City,midsize_sedan,segment
+Honda,Elevate,midsize_suv,segment
+Maruti Suzuki,Ignis,hatchback,segment
+Maruti Suzuki,Ritz,hatchback,segment
+Hyundai,Grand i10,hatchback,segment
+Hyundai,i10,hatchback,segment
+Hyundai,Eon,hatchback,segment
+Hyundai,Santro,hatchback,segment
+Renault,Kwid,hatchback,segment
+Volkswagen,Polo,premium_hatchback,segment
+Volkswagen,Vento,midsize_sedan,segment
+Skoda,Rapid,midsize_sedan,segment
+Ford,Figo,hatchback,segment
+Ford,EcoSport,compact_suv,segment
+Chevrolet,Beat,hatchback,segment
+Chevrolet,Tavera,mpv,segment
+Maruti Suzuki,Ciaz,midsize_sedan,segment
+Maruti Suzuki,Alto 800,hatchback,segment
+Hyundai,Xcent,compact_sedan,segment
+Hyundai,Accent,midsize_sedan,segment
+Nissan,Terrano,midsize_suv,segment
+Hyundai,Getz,hatchback,segment

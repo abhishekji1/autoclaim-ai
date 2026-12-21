@@ -1,4 +1,4 @@
-# Model card: AutoClaim AI v1
+# Model card: AutoClaim AI v2 (same trained models as v1)
 
 Training run `v1-train-01`: Kaggle notebook `kabhishekk1/autoclaim-ai-train`, version 1, on one Tesla T4,
 finished 2026-12-16 22:55 UTC, with Ultralytics 8.4.243 and torch 2.11.0+cu130.
@@ -59,15 +59,38 @@ Per class (mask AP50): Front-wheel 0.975, Back-windshield 0.963, Windshield 0.96
 Hood 0.915, Back-door 0.911, Front-door 0.903, Back-bumper 0.901, Fender 0.875, Mirror 0.871, Headlight 0.863,
 Front-window 0.853, Rocker-panel 0.845, Quarter-panel 0.817, Roof 0.807, Grille 0.795, Tail-light 0.697, License-plate 0.668, **Trunk 0.582**.
 
+## 2b. View and left/right side (v2, no extra model)
+
+v2 no longer asks the user for the view. `app/view.py` works out each photo's view (front, rear, left,
+right, the four three-quarter views, side or close-up) from where the parts model finds front-of-car and
+rear-of-car parts, and the left/right side of each sided part (doors, fender, quarter panel, ORVM, lamps,
+wheels) from geometry: in a side or three-quarter view, the car's front at image-left means its left side
+is visible; in a front view image-left is the car's right; in a rear view image-left is the car's left.
+Lamps and mirrors in front or rear views are placed against the centre of the front or rear face.
+
+Evaluated on the Carparts-Seg test split (CC BY 4.0, which has left/right labels), sided parts only,
+by `scripts/eval_side.py` (`docs/eval/side_eval.json`). "Upright" drops copies of photos that the dataset
+rotated by 90°; real phone photos are upright.
+
+| Parts input | Photos | Instances | Coverage (side decided) | Accuracy when decided |
+|---|---|---|---|---|
+| Ground-truth part masks | upright | 562 | 100 % | **93.6 %** |
+| Our parts model (YOLO11n-seg) | upright | 562 | 88.4 % | **86.9 %** |
+| Ground-truth part masks | all, incl. rotated | 1,091 | 95.1 % | 76.6 % |
+| Our parts model | all, incl. rotated | 1,091 | 65.7 % | 82.0 % |
+
+A side is called only when parts on the car's side plane (wheels, fender or quarter panel, doors, windows) are seen at both ends, so a straight front or rear view with one stray mirror is not mistaken for a three-quarter view; this costs 0.7 points of coverage. When the side cannot be decided it is left blank and the user can set it. Most errors are on headlamps and
+ORVMs in straight front views, where the mirror rule depends on the face centre.
+
 ## 3. Intended use
-This is a non-commercial demo. It gives an indicative damage overview and a cost range for the 5 supported models,
+This is a non-commercial demo. It gives an indicative damage overview and a cost range for 60 Indian-market models with partial direct coverage and five segment anchors,
 and the user is expected to edit the result. **It is not for claim decisions,** fraud screening or repair quotations.
 See LIMITATIONS.md and DATA.md, which covers the CarDD terms the owner accepted and the AGPL-3.0 licence.
 
 ## 4. Inference settings (app)
 - Damage confidence 0.25, parts confidence 0.30, IoU 0.6, 640 px, CPU, retina masks.
 - Same-type damage on the same part in one photo is merged into one item.
-- A damage needs at least 20 % mask overlap and a plausible part type to take that part; otherwise the part comes from the view.
+- A damage needs at least 20 % mask overlap and a plausible part type to take that part; otherwise the part comes from the detected view (v2: inferred, not typed in).
 
 ## 5. Reproduce
 ```bash

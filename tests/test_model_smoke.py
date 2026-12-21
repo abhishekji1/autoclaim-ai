@@ -27,7 +27,7 @@ def models_ready():
         pytest.skip("model weights unavailable")
 
 
-@pytest.mark.parametrize("name,view", [("hitl_cc0_101.jpg", "front"), ("hitl_cc0_105.jpg", "front")])
+@pytest.mark.parametrize("name,view", [("hitl_cc0_101.jpg", "front-right"), ("hitl_cc0_105.jpg", "front-right")])
 def test_models_run_on_samples(models_ready, name, view):
     rgb = np.array(Image.open(FIX / name).convert("RGB"))
     dets = damage.detect(rgb)
@@ -35,8 +35,9 @@ def test_models_run_on_samples(models_ready, name, view):
     assert all(d.label in damage.DAMAGE_CLASSES for d in dets)
     assert all(p.label in parts.CLASS_TO_PART for p in prts)
     assert prts, "parts model found no car parts in a full-car photo"
-    res = pipeline.analyze([(rgb, view)], "Swift")
+    res = pipeline.analyze([rgb], "Swift")
     assert res.photos[0].quality.ok
+    assert res.photos[0].view == view, res.photos[0].view_reason
     for it in res.items:
         assert not pipeline.validate_item(it), it
 

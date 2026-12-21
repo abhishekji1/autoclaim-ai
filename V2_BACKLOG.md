@@ -8,7 +8,7 @@ written from the v1 brief.
 - [ ] Compare Mask R-CNN and Mask2Former against YOLO11-seg on the same frozen split.
 - [ ] Run experiments E1 to E6 from the blueprint.
 - [ ] Multi-view fusion: merge one damage seen in several photos into a single item.
-- [ ] Viewpoint classifier, to check or replace the view the user picks.
+- [ ] Viewpoint classifier, to evaluate the inferred photo view.
 - [ ] Make and model recognition (Stanford Cars was reviewed; check its licence).
 - [ ] Retrain on a damage dataset with clear terms, or with PIC Lab's consent for CarDD (see docs/DATA.md).
 - [ ] Damage classes beyond CarDD's 6: tear, missing part, corrosion, flaking.
