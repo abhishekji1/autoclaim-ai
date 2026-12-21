@@ -1,4 +1,10 @@
-# AutoClaim AI v2
+# AutoClaim AI v2.1
+
+[Open the demo](https://huggingface.co/spaces/abhishek-1-gglacc/autoclaim-ai) | [CI](https://github.com/abhishekji1/autoclaim-ai/actions/workflows/ci.yml) | [Live check](https://github.com/abhishekji1/autoclaim-ai/actions/workflows/live-check.yml) | [AGPL-3.0](LICENSE)
+
+![Reviewing a sample assessment on the deployed app](docs/media/demo.gif)
+
+[Watch the full demo recorded on the public Space on 21 December 2026](docs/media/demo.mp4)
 
 AutoClaim AI is a web demo. Upload 1 to 6 car photos (nothing else to tag), and it returns the detected
 damage, the affected part with its left/right side, an indicative severity and an indicative repair cost
@@ -15,6 +21,12 @@ What changed from v1: [CHANGELOG.md](CHANGELOG.md). A sample report: [docs/sampl
 - **Data and licences:** [docs/DATA.md](docs/DATA.md)
 - **Deferred work:** [V2_BACKLOG.md](V2_BACKLOG.md)
 - **Spare-part price sources:** [docs/DATA.md section 6](docs/DATA.md)
+
+## Example and guides
+
+A two-photo test using the 2023 Hyundai Creta price selection returned four findings and an initial range of INR 15,384 to 68,226. Both photos produced a bumper scratch. Review overlapping findings before using the total.
+
+[User manual and tests](Documentations/03_AutoClaim_AI_User_Manual_and_Sample_Tests.pdf) | [Blueprint](Documentations/01_AutoClaim_AI_Project_Blueprint.pdf) | [Limits](Documentations/02_AutoClaim_AI_Resources_and_Quotas.pdf) | [Measurements](Documentations/04_AutoClaim_AI_Performance_Metrics.pdf)
 
 ## How it works
 1. **Quality gate** (`app/quality.py`): OpenCV checks blur (Laplacian variance), exposure and resolution, and rejects bad photos with a reason.
@@ -49,7 +61,9 @@ py -3.12 -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt   # 
 V2 uses the V1 weights. GitHub retains the training scripts under training/. In the local workspace they are in the sibling V1 folder.
 
 ## Deploy
-On every push to `main`, GitHub Actions runs lint, then unit tests, then a model smoke test on 2 sample images, then deploys to the Space (`scripts/deploy_space.py`).
+On code pushes to `main`, GitHub Actions runs lint, then unit tests, then a model smoke test on 2 sample images, then deploys to the Space (`scripts/deploy_space.py`).
+After successful main deployments, Live check exercises the public app using CC0 samples and fictional details. It can also be run manually.
+
 Weights live in the private HF model repo `abhishek-1-gglacc/autoclaim-ai-models`. The Space reads them with its `HF_TOKEN` secret.
 
 ## Licence

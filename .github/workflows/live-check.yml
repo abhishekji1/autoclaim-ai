@@ -1,0 +1,26 @@
+name: Live check
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install gradio_client==2.7.2 python-docx==1.2.0
+      - name: Check analysis, remote pricing, editing and both downloads
+        run: |
+          set -eo pipefail
+          python scripts/e2e_check.py https://abhishek-1-gglacc-autoclaim-ai.hf.space | tee result.log
+          grep -F 'AutoParts India / HF' result.log
+          grep -F 'E2E PASS' result.log
